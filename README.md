@@ -52,7 +52,7 @@ async with AsyncNimbo() as nimbo:
 | `tile_url(z, x, y, offset_min=5, layer="rain", palette=None)` | builds a tile URL | in the URL |
 
 `horizon` is 5 to 180 minutes (default 180), `step` is 1, 5, 10 or 15 minutes (default 5).
-Answers are dataclasses; the full JSON is in `.raw`. `Nowcast.rate_limit` carries your monthly allowance.
+Answers are dataclasses; the full JSON is in `.raw`. `Nowcast.rate_limit` carries your monthly requests (point forecasts and map tiles counted together).
 
 ## Things to check in every answer
 

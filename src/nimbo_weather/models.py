@@ -211,7 +211,7 @@ class Palettes:
 
 @dataclass(frozen=True)
 class TileFrame:
-    """One forecast frame of the map: ``tiles`` maps a layer to its URL template."""
+    """One map frame (observed radar in ``past``, or forecast): ``tiles`` maps a layer to its URL template."""
 
     time: datetime
     offset_min: int
@@ -236,7 +236,9 @@ def fill_template(template: str, z: int, x: int, y: int, *, api_key: str, palett
 
 @dataclass(frozen=True)
 class TilesIndex:
-    """The answer of ``/v1/tiles/index``. Animate ``forecast`` frames with their immutable URLs."""
+    """The answer of ``/v1/tiles/index``. Animate ``past`` (observed radar, last 6 h) then ``forecast`` frames with
+    their immutable URLs. Tiles exist up to ``max_zoom``; detail stops at ``max_native_zoom`` (set your map library's
+    native zoom to it). ``coverage`` is the URL template of the radar coverage veil, or None."""
 
     issue_time: datetime
     data_age_s: int
@@ -253,13 +255,17 @@ class TilesIndex:
     attribution: list[str]
     raw: dict[str, Any] = field(repr=False, compare=False)
     rate_limit: RateLimit | None = field(default=None, compare=False)
+    past: list[TileFrame] = field(default_factory=list)
+    max_native_zoom: int = 8
+    coverage: str | None = None
 
     @classmethod
     def from_dict(cls, d: dict[str, Any], rate_limit: RateLimit | None = None) -> TilesIndex:
-        frames = [
-            TileFrame(_req_time(f["time"]), int(f["offset_min"]), dict(f["tiles"]))
-            for f in d.get("forecast") or []
-        ]
+        def frames(key: str) -> list[TileFrame]:
+            return [
+                TileFrame(_req_time(f["time"]), int(f["offset_min"]), dict(f["tiles"])) for f in d.get(key) or []
+            ]
+
         return cls(
             issue_time=_req_time(d["issue_time"]),
             data_age_s=int(d["data_age_s"]),
@@ -270,7 +276,10 @@ class TilesIndex:
             max_zoom=int(d.get("max_zoom", 8)),
             layers=dict(d.get("layers") or {}),
             palettes=list(d.get("palettes") or []),
-            forecast=frames,
+            forecast=frames("forecast"),
+            past=frames("past"),
+            max_native_zoom=int(d.get("max_native_zoom", d.get("max_zoom", 8))),
+            coverage=d.get("coverage"),
             latest=d.get("latest", ""),
             grid=d.get("grid", ""),
             attribution=list(d.get("attribution") or []),

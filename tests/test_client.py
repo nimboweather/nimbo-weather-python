@@ -194,7 +194,16 @@ def test_tiles_index_and_urls() -> None:
                 "notice": None,
                 "layers": {"rain": "rain rate"},
                 "palettes": ["default"],
-                "past": [],
+                "max_zoom": 12,
+                "max_native_zoom": 8,
+                "coverage": f"{BASE}/tiles/coverage/20261112T1710/20261112T1710/{{z}}/{{x}}/{{y}}.webp",
+                "past": [
+                    {
+                        "time": "2026-11-12T17:00:00Z",
+                        "offset_min": -10,
+                        "tiles": {"rain": f"{BASE}/tiles/rain/20261112T1700/20261112T1700/{{z}}/{{x}}/{{y}}.webp"},
+                    }
+                ],
                 "forecast": [
                     {
                         "time": "2026-11-12T17:15:00Z",
@@ -215,6 +224,10 @@ def test_tiles_index_and_urls() -> None:
     idx = nimbo.tiles_index()
     assert idx.forecast[0].url(5, 16, 11, api_key=KEY, palette="default") == (
         f"{BASE}/tiles/rain/20261112T1710/20261112T1715/5/16/11.webp?key={KEY}&palette=default"
+    )
+    assert (idx.max_zoom, idx.max_native_zoom) == (12, 8) and idx.coverage and idx.past[0].offset_min == -10
+    assert idx.past[0].url(5, 16, 11, api_key=KEY) == (
+        f"{BASE}/tiles/rain/20261112T1700/20261112T1700/5/16/11.webp?key={KEY}"
     )
     assert nimbo.tile_url(5, 16, 11, offset_min=30) == f"{BASE}/tiles/rain/latest/30/5/16/11.webp?key={KEY}"
 
